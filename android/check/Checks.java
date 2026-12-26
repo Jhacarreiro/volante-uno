@@ -9,7 +9,10 @@ class Checks {
     }
     public static void main(String[] args) {
         Core c=new Core();
-        Steering legacy=new Steering(360,0,0);
+        Steering low=new Steering(360,10,0);
+        Steering high=new Steering(360,30,0);
+        assert low.axis(600,false)==18022 && high.axis(600,false)==21299;
+        assert new Steering(360,0,0).axis(600,false)==19660;
         Steering tuned=new Steering(360,20,0);
         assert tuned.axis(0,false)==0;
         assert tuned.axis(1,false)>0 && tuned.axis(1,false)<1000;
@@ -29,7 +32,7 @@ class Checks {
             tr.center();
             assert tr.move(Integer.MAX_VALUE,degrees)==0;
             assert tr.move(Integer.MIN_VALUE,degrees)==1;
-            for(int offset:new int[]{0,10,20}) for(int curve=0;curve<=2;curve++){
+            for(int offset:new int[]{10,20,30}) for(int curve=0;curve<=2;curve++){
                 Steering profile=new Steering(degrees,offset,curve);
                 int last=0;
                 for(int t=1;t<=stop;t++){
@@ -56,19 +59,19 @@ class Checks {
         assert !feed(c,"ffff5739"+x.substring(0,38)+"00");
         assert !feed(c,x.substring(0,10));
         assert feed(c,x.substring(10));
-        ByteBuffer b=ByteBuffer.wrap(c.report(600,cal,false,false,legacy)).order(ByteOrder.LITTLE_ENDIAN);
-        assert b.getShort(0)==8 && b.getShort(2)==16384;
+        ByteBuffer b=ByteBuffer.wrap(c.report(600,cal,false,false,low)).order(ByteOrder.LITTLE_ENDIAN);
+        assert b.getShort(0)==8 && b.getShort(2)==18022;
         assert (b.get(10)&255)==128 && (b.get(11)&255)==255 && b.get(12)==8;
         byte[] stationary = b.array().clone();
         c.report(c.count,cal,false,false,tuned);
-        assert b.getShort(2)>16384;
+        assert b.getShort(2)>18022;
         for(int i=0;i<Core.SIZE;i++) if(i!=2 && i!=3) assert b.get(i)==stationary[i];
         assert feed(c,"5739020348f4ffff5e0178000000fe010000ba0c");
-        c.report(c.count,cal,true,true,legacy);
+        c.report(c.count,cal,true,true,low);
         assert b.getShort(0)==2048 && b.getShort(2)==32767 && b.get(12)==0;
         assert (b.get(10)&255)==255;
         assert feed(c,"5739020830110000c8007003ff03f40100001596");
-        c.report(c.count,cal,false,false,legacy);
+        c.report(c.count,cal,false,false,low);
         assert b.getShort(2)==32767 && b.getShort(8)==32767;
         assert b.get(10)==0 && b.get(11)==0;
         System.out.println("OK - damaged and split frames, direction, end stops, reversed brake, ABXY, Menu, joystick and hat");

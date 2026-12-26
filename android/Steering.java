@@ -12,7 +12,7 @@ final class Steering {
         int selected = DEFAULT_RANGE;
         for (int candidate : RANGES) if (degrees == candidate) selected = degrees;
         range = selected;
-        compensation = percent < 5 ? 0 : percent < 15 ? 10 : 20;
+        compensation = percent == 10 || percent == 30 ? percent : DEFAULT_COMPENSATION;
         curve = Math.max(0, Math.min(2, sensitivity));
     }
 

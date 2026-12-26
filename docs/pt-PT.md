@@ -29,7 +29,7 @@ Na pasta extraída, corre `py -3 -m pip install -r requirements.txt` e `py -3 Vo
 ## Ajustes
 
 - **Rotação** define o curso total em 270° Arcade, 360° Padrão ou 540° Pro/Drift. Com 360°, meia volta para cada lado chega ao máximo.
-- **Reduzir zona morta** permite escolher entre 0%, 10% e 20%. Começa em 20% se o jogo ignorar os primeiros movimentos. Reduz se o carro reagir de repente.
+- **Reduzir zona morta** começa em Normal (20%). Experimenta Baixa (10%) se o carro reagir de repente ou Alta (30%) se demorar a virar.
 - **Sensibilidade** permite escolher Linear, Rápida ou Muito rápida.
 
 A roda não tem batentes físicos. O movimento além do limite é ignorado. A direção começa a regressar imediatamente quando invertemos o sentido. A calibração fica guardada em cada dispositivo.

@@ -44,6 +44,6 @@ Windows saves settings in `%LOCALAPPDATA%/VolanteUNO/calibration.json`. To force
 ## Test input before playing
 
 - The wheel should read zero at center and increase to the right. Existing direction preferences are retained. For new builds swap encoder A and B with power disconnected if needed. The displayed angle is physical rotation. The percentage on TV or bar on Windows represents output after tuning.
-- Set steering compensation to 0% when testing a game with its own dead zone at zero. Switch to Medium or High only if you still have to turn too far. Reduce it if the car lurches when leaving center.
+- Start with Normal (20%). Try Low (10%) if the car lurches when leaving center, or High (30%) if steering still responds late.
 - Check that released pedals read 0% and fully pressed pedals reach 100%. The app captures each peak independently and uses the middle 88% of travel. A moving rest point can cause unwanted input. Check the linkage and repeat calibration if needed.
 - If the stream stops, check the board type, USB cable, W9 firmware and port selection. Only one application may own the serial connection at a time.

@@ -16,7 +16,10 @@ class WheelTests(unittest.TestCase):
         self.assertAlmostEqual(steer(90, profile), .60)
         self.assertGreater(steer(90, dict(profile, curve=1)), .60)
         self.assertGreater(steer(90, dict(profile, curve=2)), .60)
-        self.assertAlmostEqual(steer(90, dict(profile, rotation=540, compensation=0)), 1/3)
+        for percent, expected in ((10,.55), (20,.60), (30,.65)):
+            cfg = dict(profile, compensation=percent)
+            self.assertAlmostEqual(steer(90, cfg), expected)
+            self.assertAlmostEqual(steer(-90, cfg), -expected)
 
     def test_reversal_wrap_and_saturation(self):
         for rotation in (270, 360, 540):

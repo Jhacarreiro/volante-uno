@@ -138,7 +138,8 @@ def run():
     if cfg['rotation'] not in RANGES:
         cfg['rotation']=360
     cfg['curve']=max(0,min(2,cfg['curve']))
-    cfg['compensation']=min(20,max(0,(cfg['compensation']+5)//10*10))
+    if cfg['compensation'] not in (10, 20, 30):
+        cfg['compensation']=DEFAULT['compensation']
     if not isinstance(cfg.get('ppr'),int) or cfg['ppr'] <= 0:
         cfg['ppr']=600
     port = None
@@ -180,7 +181,7 @@ def run():
         tmp.replace(CONFIG)
 
     def update_profile(_):
-        cfg.update(rotation=RANGES[profiles[0].current()], compensation=10*profiles[1].current(),
+        cfg.update(rotation=RANGES[profiles[0].current()], compensation=10*(profiles[1].current()+1),
                    curve=profiles[2].current())
         save()
         if pad:
@@ -189,7 +190,7 @@ def run():
     profiles=[]
     for column, (name, choices, initial) in enumerate((
         (tr("Rotation","Rotação"), ["270° Arcade",tr("360° Default","360° Padrão"),"540° Pro/Drift"], RANGES.index(cfg['rotation'])),
-        (tr("Reduce dead zone","Reduzir zona morta"), [tr("Off","Desligado"),"10%","20%"],cfg['compensation']//10),
+        (tr("Reduce dead zone","Reduzir zona morta"), [tr("Low","Baixa")+" 10%","Normal 20%",tr("High","Alta")+" 30%"],cfg['compensation']//10-1),
         (tr("Sensitivity","Sensibilidade"), ["Linear",tr("Fast","Rápida"),tr("Very fast","Muito rápida")],cfg['curve']))):
         ttk.Label(frame,text=name).grid(row=12,column=column,pady=(8,2))
         box=ttk.Combobox(frame,values=choices,state='readonly',width=15)
