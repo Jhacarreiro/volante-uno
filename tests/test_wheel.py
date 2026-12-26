@@ -14,13 +14,13 @@ class WheelTests(unittest.TestCase):
         self.assertTrue(0 < steer(.15, profile) < .02)
         self.assertTrue(steer(3, profile) > .20)
         self.assertAlmostEqual(steer(90, profile), .60)
-        self.assertLess(steer(90, dict(profile, curve=-2)), .60)
+        self.assertGreater(steer(90, dict(profile, curve=1)), .60)
         self.assertGreater(steer(90, dict(profile, curve=2)), .60)
-        self.assertAlmostEqual(steer(90, dict(profile, rotation=900, compensation=0)), .20)
+        self.assertAlmostEqual(steer(90, dict(profile, rotation=540, compensation=0)), 1/3)
 
     def test_reversal_wrap_and_saturation(self):
-        for rotation in (180, 270, 360, 540, 900):
-            for curve in range(-2, 3):
+        for rotation in (270, 360, 540):
+            for curve in range(3):
                 cfg = dict(profile, rotation=rotation, curve=curve)
                 limit = rotation / 2
                 self.assertEqual(steer(limit, cfg), 1)
@@ -30,6 +30,13 @@ class WheelTests(unittest.TestCase):
                     self.assertAlmostEqual(steer(-angle, cfg), -steer(angle, cfg))
         self.assertAlmostEqual(w["angle"](-2147483648, 2147483647, profile), .15)
         self.assertAlmostEqual(w["angle"](100, 90, dict(profile, reverse=True)), -1.5)
+
+    def test_overrun(self):
+        for direction in [1,-1]:
+            end=direction*24000
+            center=w["limit_center"](end,0,profile)
+            self.assertAlmostEqual(w["angle"](end-direction,center,profile),direction*179.85)
+            self.assertEqual(w["angle"](end-direction*1200,center,profile),0)
 
     def test_partial_frames_corruption_and_reversed_pedal(self):
         data = bytes.fromhex("57390204dc05000020039001fe01fd01000003e2")

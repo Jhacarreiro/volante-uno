@@ -44,18 +44,24 @@ def decode(buf):
         yield (ticks, gas, brake, x, y, buttons, errors)
 
 
-def scale(value, lo, hi, dead=0.03):
+def scale(value, lo, hi, dead=0.06):
     if lo == hi:
         return 0
     return max(0.0, min(1.0, ((value-lo)/(hi-lo)-dead)/(1-2*dead)))
 
 
-RANGES = (180, 270, 360, 540, 900)
+RANGES = (270, 360, 540)
 
 
 def angle(ticks, centre, cfg):
     delta = (ticks - centre + 2**31) % 2**32 - 2**31
     return delta * (-90 if cfg["reverse"] else 90) / cfg["ppr"]
+
+
+def limit_center(ticks, center, cfg):
+    delta = (ticks - center + 2**31) % 2**32 - 2**31
+    limit = round(cfg["rotation"] * cfg["ppr"] / 180)
+    return ticks - max(-limit, min(limit, delta))
 
 
 def steering(degrees, cfg):
@@ -73,7 +79,7 @@ def convert(sample, centre, cfg):
         return scale(v, mid, 1023, 0.075) if v >= mid else -scale(v, mid, 0, 0.075)
     return (steer, scale(gas, cfg['rest'][0], cfg['down'][0]),
             scale(brake, cfg['rest'][1], cfg['down'][1]),
-            stick(x, cfg['joy'][0]), stick(y, cfg['joy'][1]), buttons)
+            -stick(y, cfg['joy'][1]), stick(x, cfg['joy'][0]), buttons)
 
 
 class Pad:
@@ -129,14 +135,17 @@ def run():
     cfg = DEFAULT.copy()
     if CONFIG.is_file():
         cfg.update(json.loads(CONFIG.read_text(encoding='utf-8')))
-    if cfg['rotation'] not in RANGES or cfg['curve'] not in range(-2,3) or cfg['compensation'] not in range(31):
-        cfg.update(rotation=360,compensation=20,curve=0)
+    if cfg['rotation'] not in RANGES:
+        cfg['rotation']=360
+    cfg['curve']=max(0,min(2,cfg['curve']))
+    cfg['compensation']=min(20,max(0,(cfg['compensation']+5)//10*10))
     if not isinstance(cfg.get('ppr'),int) or cfg['ppr'] <= 0:
         cfg['ppr']=600
     port = None
     pad = None
     sample = None
     centre = 0
+    sweep = None
     received = 0
     buf = bytearray()
 
@@ -160,31 +169,28 @@ def run():
         meters.append((bar,value))
     keys = ttk.Label(frame, text=tr("Buttons    ○    ○    ○    ○","Botões    ○    ○    ○    ○"))
     keys.grid(row=8,column=0,columnspan=3,pady=8,sticky='w')
-    help_text = tr("1. Release pedals and stick, then set rest.\n2. Press both pedals fully and set maximum.\n3. Release pedals, start vJoy and keep this window open.",
-                   "1. Larga os pedais e o joystick. Marca o repouso.\n2. Pressiona os dois pedais a fundo e marca o máximo.\n3. Larga os pedais, ativa o vJoy e mantém esta janela aberta.")
+    help_text = tr("1. Release pedals and stick, then set rest.\n2. Press each pedal fully, release both, then save.\n3. Release pedals, start vJoy and keep this window open.",
+                   "1. Larga os pedais e o joystick. Marca o repouso.\n2. Pressiona cada pedal a fundo, larga e guarda.\n3. Larga os pedais, ativa o vJoy e mantém esta janela aberta.")
     ttk.Label(frame,text=help_text,justify='left').grid(row=9,column=0,columnspan=3,pady=8,sticky='w')
-    reverse = tk.BooleanVar(value=cfg['reverse'])
 
     def save():
-        cfg['reverse'] = reverse.get()
         CONFIG.parent.mkdir(parents=True,exist_ok=True)
         tmp = CONFIG.with_suffix('.tmp')
         tmp.write_text(json.dumps(cfg, indent=2),encoding='utf-8')
         tmp.replace(CONFIG)
 
     def update_profile(_):
-        cfg.update(rotation=RANGES[profiles[0].current()], compensation=profiles[1].current(),
-                   curve=profiles[2].current()-2)
+        cfg.update(rotation=RANGES[profiles[0].current()], compensation=10*profiles[1].current(),
+                   curve=profiles[2].current())
         save()
         if pad:
             pad.send(convert(sample,centre,cfg))
 
     profiles=[]
     for column, (name, choices, initial) in enumerate((
-        (tr("Rotation","Rotação"), [f'{v}°' for v in RANGES], RANGES.index(cfg['rotation'])),
-        (tr("Compensation","Compensação"), [f'{v}%' for v in range(31)],cfg['compensation']),
-        (tr("Sensitivity","Sensibilidade"), [tr("Very gentle","Muito suave"), tr("Gentle","Suave"),
-             "Linear",tr("Quick","Rápida"),tr("Very quick","Muito rápida")],cfg['curve']+2))):
+        (tr("Rotation","Rotação"), ["270° Arcade",tr("360° Default","360° Padrão"),"540° Pro/Drift"], RANGES.index(cfg['rotation'])),
+        (tr("Reduce dead zone","Reduzir zona morta"), [tr("Off","Desligado"),"10%","20%"],cfg['compensation']//10),
+        (tr("Sensitivity","Sensibilidade"), ["Linear",tr("Fast","Rápida"),tr("Very fast","Muito rápida")],cfg['curve']))):
         ttk.Label(frame,text=name).grid(row=12,column=column,pady=(8,2))
         box=ttk.Combobox(frame,values=choices,state='readonly',width=15)
         box.current(initial)
@@ -202,7 +208,7 @@ def run():
                 pass
             enable.configure(text=tr("Start vJoy","Ativar vJoy"))
         elif sample is not None:
-            if not cfg.get('calibrated'):
+            if sweep is not None or not cfg.get('calibrated'):
                 status.configure(text=tr("Set released and full pedal positions first.","Marca primeiro o repouso e o máximo dos pedais."))
                 return
             try:
@@ -212,7 +218,8 @@ def run():
                 messagebox.showerror('vJoy',str(exc))
 
     def stop(message=tr("Disconnected","Desligado")):
-        nonlocal port,sample
+        nonlocal port,sample,sweep
+        sweep=None
         if pad:
             toggle()
         if port:
@@ -249,24 +256,25 @@ def run():
             stop(str(exc)[:65])
 
     def mark(kind):
-        nonlocal centre
+        nonlocal centre,sweep
         if sample is None:
+            return
+        if kind=='zero':
+            centre=sample[0]
             return
         if pad:
             toggle()
-        if kind in ('zero','rest'):
-            centre = sample[0]
         if kind=='rest':
-            cfg.update(rest=list(sample[1:3]),joy=list(sample[3:5]),calibrated=False,rest_set=True)
-            status.configure(text=tr("Rest saved. Press both pedals fully.","Repouso registado. Agora pressiona os dois pedais a fundo."))
-        if kind=='down':
-            ends = list(sample[1:3])
-            if not cfg.get('rest_set') or min(abs(a-b) for a,b in zip(ends,cfg['rest']))<20:
-                status.configure(text=tr("Set rest and check both pedals for movement.","Marca o repouso e verifica o curso dos dois pedais."))
-                return
-            cfg.update(down=ends,calibrated=True)
-            status.configure(text=tr("Saved. Release the pedals and start vJoy.","Calibração guardada. Larga os pedais e ativa o vJoy."))
+            sweep=[*sample[1:5],*sample[1:3]]
+            status.configure(text=tr("Press each pedal fully and release it.","Pressiona e larga cada pedal."))
+            return
+        if sweep is None or any(abs(sweep[i]-sweep[i+4])<20 for i in range(2)):
+            status.configure(text=tr("Set rest and move both pedals.","Marca o repouso e usa ambos os pedais."))
+            return
+        cfg.update(rest=sweep[:2],joy=sweep[2:4],down=sweep[4:],calibrated=True)
+        sweep=None
         save()
+        status.configure(text=tr("Saved. Start vJoy.","Calibração guardada. Ativa o vJoy."))
 
     def tick():
         nonlocal sample,received,centre
@@ -276,11 +284,16 @@ def run():
                 if n:
                     buf.extend(port.read(n))
                     latest = None
+                    received_frame=False
                     for latest in decode(buf):
-                        pass
+                        centre=limit_center(latest[0],latest[0] if sample is None and not received_frame else centre,cfg)
+                        received_frame=True
+                        if sweep is not None:
+                            for i in range(2):
+                                if abs(latest[i+1]-sweep[i])>abs(sweep[i+4]-sweep[i]):
+                                    sweep[i+4]=latest[i+1]
                     if latest is not None:
                         if sample is None:
-                            centre=latest[0]
                             status.configure(text=tr("UNO connected. Check calibration before playing.","UNO ligado. Confirma a calibração antes de jogar."))
                             for widget in (rest,full,zero,enable):
                                 widget.configure(state='normal')
@@ -293,7 +306,7 @@ def run():
                         for i,(bar, value) in enumerate(meters):
                             frac = state[i] if i in (1,2) else (state[i]+1)/2
                             bar['value']=frac*100
-                            value.configure(text=f'{angle(sample[0],centre,cfg):+.0f}°' if i==0 else f'{sample[i]:4d}')
+                            value.configure(text=f'{angle(sample[0],centre,cfg):+.0f}°' if i==0 else f'{state[i]*100:.0f}%' if i in (1,2) and cfg.get('calibrated') and sweep is None else f'{sample[i]:4d}')
                         keys.configure(text=tr("Buttons    ","Botões    ")+'    '.join('●' if state[-1]&(1<<i) else '○' for i in range(4))
                                         +tr("      Encoder errors   ","      Erros do encoder   ")+str(sample[6]))
                 if time.monotonic()-received > (0.25 if sample else 4):
@@ -311,9 +324,8 @@ def run():
     zero.grid(row=10,column=0,sticky='w')
     rest=ttk.Button(frame,text=tr("Set rest","Marcar repouso"),command=lambda:mark('rest'))
     rest.grid(row=10,column=1)
-    full=ttk.Button(frame,text=tr("Set maximum","Marcar máximo"),command=lambda:mark('down'))
+    full=ttk.Button(frame,text=tr("Save pedals","Guardar pedais"),command=lambda:mark('down'))
     full.grid(row=10,column=2)
-    ttk.Checkbutton(frame,text=tr("Reverse steering","Inverter direção"),variable=reverse,command=save).grid(row=11,column=0,columnspan=3,sticky='w',pady=(12,0))
     def quit_app():
         stop()
         root.destroy()

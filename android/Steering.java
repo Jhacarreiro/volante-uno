@@ -2,7 +2,7 @@ package pt.volante.uno;
 
 /** Immutable snapshot shared between the panel and USB worker. */
 final class Steering {
-    static final int[] RANGES = {180, 270, 360, 540, 900};
+    static final int[] RANGES = {270, 360, 540};
     static final int DEFAULT_RANGE = 360;
     static final int DEFAULT_COMPENSATION = 20;
     static final int PPR = 600;
@@ -12,8 +12,23 @@ final class Steering {
         int selected = DEFAULT_RANGE;
         for (int candidate : RANGES) if (degrees == candidate) selected = degrees;
         range = selected;
-        compensation = Math.max(0, Math.min(30, percent));
-        curve = Math.max(-2, Math.min(2, sensitivity));
+        compensation = percent < 5 ? 0 : percent < 15 ? 10 : 20;
+        curve = Math.max(0, Math.min(2, sensitivity));
+    }
+
+    // Clamp the running position, not just the output. Subtraction wraps at 32 bits.
+    static final class Tracker {
+        private int last, position;
+        private boolean ready;
+        synchronized void center() { ready=false; position=0; }
+        synchronized int move(int raw, int range) {
+            int delta=ready ? raw-last : 0;
+            last=raw;
+            ready=true;
+            int stop=range*PPR/180;
+            position=(int)Math.max(-stop,Math.min(stop,(long)position+delta));
+            return position;
+        }
     }
 
     static double degrees(int ticks) {

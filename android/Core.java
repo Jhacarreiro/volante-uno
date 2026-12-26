@@ -37,21 +37,37 @@ final class Core {
     static int clip(int v, int lo, int hi) {return Math.max(lo,Math.min(v,hi));}
     static int trigger(int v,int idle,int full) {
         if(Math.abs(full-idle)<20) return 0;
-        return clip(Math.round(((v-idle)/(float)(full-idle)-.035f)*255/.93f),0,255);
+        return clip(Math.round(((v-idle)/(float)(full-idle)-.06f)*255/.88f),0,255);
     }
     static int stick(int raw, int mid) {
         int d = raw-mid;
         return Integer.signum(d) * clip((Math.abs(d)-48)*32767 / Math.max(1,(d>0 ? 1023-mid:mid)-48),0,32767);
     }
 
+    static final class Travel {
+        final int[] values;
+        Travel(int[] sample) {
+            values=new int[]{sample[0],sample[1],sample[2],sample[3],sample[0],sample[1]};
+        }
+        void observe(int[] sample) {
+            for(int i=0;i<2;i++){
+                if(Math.abs(sample[i]-values[i])>Math.abs(values[i+4]-values[i]))
+                    values[i+4]=sample[i];
+            }
+        }
+        boolean valid(){
+            return Math.abs(values[4]-values[0])>=20 && Math.abs(values[5]-values[1])>=20;
+        }
+    }
+
     static final int SIZE=13;
     final ByteBuffer out=ByteBuffer.allocate(SIZE).order(ByteOrder.LITTLE_ENDIAN);
-    byte[] report(int centre,int[] cal,boolean reverse,boolean menu,Steering steering) {
+    byte[] report(int position,int[] cal,boolean reverse,boolean menu,Steering steering) {
         int key = ((mask&3) | ((mask&12)<<1));
         if(mask==3) key=1<<11;  // Start
         if(mask==12) key=1<<10; // Back
-        int turn=steering.axis(count-centre, reverse);
-        int sx=stick(adc[2],cal[2]), sy=stick(adc[3],cal[3]);
+        int turn=steering.axis(position, reverse);
+        int sx=-stick(adc[3],cal[3]), sy=stick(adc[2],cal[2]);
         int hat=8;
         if(menu) {
             int dx=Math.abs(sx)>16000?Integer.signum(sx):0,dy=Math.abs(sy)>16000?Integer.signum(sy):0;

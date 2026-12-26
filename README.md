@@ -17,20 +17,20 @@ This is a gamepad adapter. There is no force feedback, motor control, physical c
 
 1. **Wire and flash** the [UNO](docs/hardware.md). Reserve D0 and D1 for USB serial. Use D2 and D3 for the encoder. If you already run W9, keep your current firmware.
 2. **Choose a companion.** Download and extract `Volante-UNO.zip` from Releases. Follow the [Android TV](docs/usage.md#android-tv) or [Windows](docs/usage.md#windows) steps.
-3. **Calibrate.** Set rest with the pedals and stick released. Hold both pedals all the way down and set maximum. Release them. Choose any wheel position as straight ahead and select Center.
+3. **Calibrate.** Release both pedals and the stick. Start pedal calibration, press and release each pedal fully, then save. Check the two output percentages. Choose any wheel position as straight ahead and select Center.
 4. **Drive.** Start the virtual controller before opening the game. Keep the companion running. On TV, press Home to switch apps.
 
 ## Steering feel
 
 | Control | Choices | Default |
 |---|---|---|
-| Total rotation | 180°, 270°, 360°, 540°, 900° | 360° |
-| Dead zone compensation | 0–30% in single steps | 20% |
-| Sensitivity near center | Very gentle, Gentle, Linear, Quick, Very quick | Linear |
+| Total rotation | 270° Arcade, 360° Default, 540° Pro/Drift | 360° |
+| Reduce dead zone | Off, Medium (10%), High (20%) | 20% |
+| Sensitivity near center | Linear, Fast, Very fast | Linear |
 
-At 360°, turning 180° either way produces full steering. At the default settings, 3° sends about 21% stick input, 90° sends 60%, and the center is exactly zero. The first 3° progressively apply compensation. If the car snaps into a turn, lower compensation. If you have to turn too far before the car reacts, increase it. For the original linear mapping choose 900°, 0%, Linear.
+At 360°, turning 180° either way produces full steering. At the default settings, 3° sends about 21% stick input, 90° sends 60%, and the center is exactly zero. The first 3° progressively apply compensation. If the car snaps into a turn, lower compensation. If you have to turn too far before the car reacts, increase it. Use Linear and Off for direct response.
 
-Settings persist on each device. The encoder has no absolute center. If you rotate past full lock, unwind the extra travel or press Center. A game with a different dead zone may need a different setting.
+Settings persist on each device. The encoder has no absolute center. Extra travel at full lock is discarded. Turn back one encoder tick and steering immediately starts returning to center. A game with a different dead zone may need a different setting.
 
 ## What's included
 

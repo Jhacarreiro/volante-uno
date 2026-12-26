@@ -12,10 +12,10 @@ Download **Volante-UNO.zip** from [Releases](https://github.com/Jhacarreiro/vola
 python3 start.py TV_ADDRESS:PORT --install
 ```
 
-4. Connect the flashed UNO to the TV by USB. Choose **Connect USB** and allow access. Select **Set rest**, **Set maximum** and **Center** as described in the [quick start](../README.md#first-drive).
-5. Select **Start gamepad**. Wait for the active message. Press Home and open your game or streaming client. The wheel maps to left stick X, brake to LT and throttle to RT. The thumbstick switches between right stick and D-pad. A+B invokes Menu, X+Y invokes View. Hold both buttons together.
+4. Connect the flashed UNO to the TV by USB. Select **Connect controller** and allow access. Release pedals and stick, choose **Calibrate pedals**, then fully press and release each pedal separately. Select **Save pedals** and **Center**. The calibrated gamepad starts automatically.
+5. Wait for the active message. Press Home and open your game or streaming client. The wheel maps to left stick X, brake to LT and throttle to RT. The stick button switches between right analog and D-pad controls. The original left input now means up, up means right, right means down and down means left. A+B invokes Menu, X+Y invokes View. Hold both buttons together.
 
-The helper runs locally with the Android shell identity and uses `/dev/uhid`. It reads only fixed-size controller input from the app's read-only provider. The APK requests no Internet permission. For safety, only use a build you trust. Use **Disconnect** to release the controller and USB. Android TV firmware may restrict UHID access or stop background helpers. If the helper is unavailable, check debugging authorization and the helper log. Do not disable Android's security protections.
+The helper runs locally with the Android shell identity and uses `/dev/uhid`. It reads only fixed-size controller input from the app's read-only provider. The APK requests no Internet permission. For safety, only use a build you trust. Use **Disconnect controller** to release the controller and USB. Android TV firmware may restrict UHID access or stop background helpers. If the helper is unavailable, check debugging authorization and the helper log. Do not disable Android's security protections.
 
 After a TV reboot run the first command below. The second stops the app and helper. Disconnect ADB and turn off network debugging when finished. If this also stops the helper on your TV, start it again before playing.
 
@@ -36,14 +36,14 @@ py -3 -m pip install -r requirements.txt
 py -3 Volante.pyw
 ```
 
-3. Select only your UNO's COM port. Opening a port may reset the board. Click **Connect**. Calibrate with the same rest and maximum steps, then start vJoy. Leave the window open. Check the output with `joy.cpl`.
+3. Select only your UNO's COM port. Opening a port may reset the board. Click **Connect**. Select **Set rest**, fully press and release each pedal, then choose **Save pedals** and start vJoy. Leave the window open. Check the output with `joy.cpl`.
 4. Bind X to steering, Y to throttle, Z to brake, Rx and Ry to the stick. The four physical buttons map directly to buttons 1–4. Games that only accept XInput may not support vJoy.
 
 Windows saves settings in `%LOCALAPPDATA%/VolanteUNO/calibration.json`. To force Portuguese or English, set `VOLANTE_LANG` to `pt` or `en` before starting the program.
 
 ## Test input before playing
 
-- The wheel should read zero at center and increase to the right. Reverse if needed. The displayed angle is physical rotation. The percentage on TV or bar on Windows represents output after tuning.
-- Set steering compensation to 0% when testing a game with its own dead zone at zero. Increase compensation in small steps only if you still have to turn too far. Reduce it if the car lurches when leaving center.
-- Hold each pedal fully depressed while setting maximum. A moving rest point can cause unwanted input. Check the linkage and repeat calibration if needed.
+- The wheel should read zero at center and increase to the right. Existing direction preferences are retained. For new builds swap encoder A and B with power disconnected if needed. The displayed angle is physical rotation. The percentage on TV or bar on Windows represents output after tuning.
+- Set steering compensation to 0% when testing a game with its own dead zone at zero. Switch to Medium or High only if you still have to turn too far. Reduce it if the car lurches when leaving center.
+- Check that released pedals read 0% and fully pressed pedals reach 100%. The app captures each peak independently and uses the middle 88% of travel. A moving rest point can cause unwanted input. Check the linkage and repeat calibration if needed.
 - If the stream stops, check the board type, USB cable, W9 firmware and port selection. Only one application may own the serial connection at a time.

@@ -16,20 +16,20 @@ Confirma as ligações com a placa desligada. Grava `wheel.hex` seguindo [os pas
 
 1. Extrai o ZIP da versão publicada. No PC instala Python e [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools). Ativa a depuração de rede da TV numa rede de confiança e autoriza apenas o teu PC.
 2. Na pasta extraída, substitui `ENDERECO:PORTA` pelo endereço da TV. Para instalar, corre `py -3 start.py ENDERECO:PORTA --install`. Depois de um reinício da TV, usa o mesmo comando sem `--install`. Em Linux ou macOS usa `python3` em vez de `py -3`.
-3. Liga o volante por USB e escolhe **Ligar USB**. Autoriza o acesso. A tecla **Português** muda o idioma se a aplicação abrir em inglês.
-4. Larga os pedais e o joystick e escolhe **Marcar repouso**. Mantém ambos os pedais a fundo enquanto escolhes **Marcar máximo**. Larga-os e usa **Centrar** na posição que quiseres como zero.
-5. Escolhe **Ativar comando** e espera pela confirmação. Usa Início para abrir o jogo com o Volante UNO em segundo plano. A + B abre o menu e X + Y corresponde a Ver.
+3. Liga o volante por USB e escolhe **Ligar comando**. Autoriza o acesso. A tecla **Português** muda o idioma se a aplicação abrir em inglês.
+4. Larga os pedais e o joystick e escolhe **Calibrar pedais**. Pressiona e larga cada pedal a fundo, um de cada vez. Escolhe **Guardar pedais** e usa **Centrar** na posição que quiseres como zero.
+5. O comando ativa-se após a calibração. Para parar, usa **Desligar comando**. O botão do joystick alterna entre analógico direito e cruz direcional. Usa Início para abrir o jogo com o Volante UNO em segundo plano. A + B abre o menu e X + Y corresponde a Ver.
 
 O serviço corre com a identidade da shell Android. Usa apenas versões de confiança. Para o parar, corre `py -3 start.py ENDERECO:PORTA --stop`. Desativa a depuração de rede quando terminares.
 
 ## Windows
 
-Na pasta extraída, corre `py -3 -m pip install -r requirements.txt` e `py -3 Volante.pyw`. Seleciona a porta do UNO. Liga, calibra e ativa o vJoy. Mantém a janela aberta. No jogo, associa X à direção, Y ao acelerador e Z ao travão. Jogos exclusivos para XInput podem não reconhecer o vJoy.
+Na pasta extraída, corre `py -3 -m pip install -r requirements.txt` e `py -3 Volante.pyw`. Seleciona a porta do UNO. Liga, marca o repouso, pressiona e larga cada pedal, guarda e ativa o vJoy. Mantém a janela aberta. No jogo, associa X à direção, Y ao acelerador e Z ao travão. Jogos exclusivos para XInput podem não reconhecer o vJoy.
 
 ## Ajustes
 
-- **Rotação** define o curso total. Com 360°, meia volta para cada lado chega ao máximo.
-- **Compensação** vai de 0 a 30%. Começa em 20% se o jogo ignorar os primeiros movimentos. Reduz se o carro reagir de repente.
-- **Curva** ajusta a sensibilidade junto ao centro. Começa em Linear e experimenta Suave se for preciso mais precisão.
+- **Rotação** define o curso total em 270° Arcade, 360° Padrão ou 540° Pro/Drift. Com 360°, meia volta para cada lado chega ao máximo.
+- **Reduzir zona morta** permite escolher entre 0%, 10% e 20%. Começa em 20% se o jogo ignorar os primeiros movimentos. Reduz se o carro reagir de repente.
+- **Sensibilidade** permite escolher Linear, Rápida ou Muito rápida.
 
-A roda não tem batentes físicos. Se continuares a rodar para lá do limite, desfaz a rotação em excesso ou usa **Centrar**. A calibração fica guardada em cada dispositivo.
+A roda não tem batentes físicos. O movimento além do limite é ignorado. A direção começa a regressar imediatamente quando invertemos o sentido. A calibração fica guardada em cada dispositivo.

@@ -14,7 +14,8 @@ public final class Wheel extends Service {
     volatile boolean alive, playing, connected, menu, reverse, complete;
     volatile int[] cal;
     volatile int[] sample;
-    volatile int centre;
+    final Steering.Tracker tracker=new Steering.Tracker();
+    volatile Core.Travel travel;
     private SharedPreferences prefs;
     private Thread worker;
     private long updated, check;
@@ -40,6 +41,7 @@ public final class Wheel extends Service {
         complete=prefs.getBoolean("complete",false);
         reverse=prefs.getBoolean("reverse",false);
         menu=prefs.getBoolean("menu",false);
+        playing=complete;
         NotificationManager nm=getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("wheel",t("USB wheel","Volante USB"),NotificationManager.IMPORTANCE_LOW));
         PendingIntent panel=PendingIntent.getActivity(this,0,new Intent(this,Panel.class),PendingIntent.FLAG_IMMUTABLE);
@@ -56,35 +58,35 @@ public final class Wheel extends Service {
         super.onDestroy();
     }
     void disconnect(){Reports.update(null);seen=false;check=0;}
-    String action(int index) {
+    synchronized String action(int index) {
+        if(index==3){
+            menu=!menu;
+            prefs.edit().putBoolean("menu",menu).apply();
+            return menu?t("Stick controls the D-pad.","O joystick controla a cruz direcional."):
+                        t("Stick controls the right analog stick.","O joystick controla o analógico direito.");
+        }
         int[] v=sample;
-        if(index==5 || index==6) {
-            if(index==5) reverse=!reverse; else menu=!menu;
-            prefs.edit().putBoolean("reverse",reverse).putBoolean("menu",menu).apply();
-            return "";
+        if(!connected || v==null) return t("Waiting for USB data.","À espera de dados USB.");
+        if(index==1){tracker.center();return t("Steering centered.","Direção centrada.");}
+        if(travel==null){
+            playing=false;
+            disconnect();
+            travel=new Core.Travel(v);
+            return t("Press and release each pedal fully, then save.","Carrega a fundo e larga cada pedal. Depois guarda.");
         }
-        if(index==4 && playing){playing=false;disconnect();return t("Gamepad stopped.","Comando desligado.");}
-        if(!connected || v==null) return t("Waiting for valid wheel data.","À espera de dados válidos do UNO.");
-        if(index==4){
-            if(!complete) return t("Calibrate released and full pedal positions first.","Marca o repouso e o máximo dos pedais primeiro.");
-            playing=true;return "";
-        }
-        if(index==3){centre=v[4];return t("Steering centered.","Direção centrada.");}
-        playing=false;disconnect();
-        int[] next=cal.clone();
-        if(index==1) {
-            System.arraycopy(v,0,next,0,4);centre=v[4];complete=false;
-            prefs.edit().putBoolean("rest",true).apply();
-        } else {
-            if(!prefs.getBoolean("rest",false) || Math.abs(v[0]-next[0])<20 || Math.abs(v[1]-next[1])<20)
-                return t("Set rest first, then fully press both pedals.","Confirma o repouso e pressiona os dois pedais a fundo.");
-            next[4]=v[0]; next[5]=v[1]; complete=true;
-        }
-        cal=next;
-        SharedPreferences.Editor e=prefs.edit().putBoolean("complete",complete);
-        for(int i=0;i<6;i++) e.putInt("a"+i,next[i]);
+        if(!travel.valid()) return t("Move both pedals through their full travel.","Falta medir o curso dos dois pedais.");
+        cal=travel.values.clone();
+        travel=null;
+        SharedPreferences.Editor e=prefs.edit().putBoolean("complete",true);
+        for(int i=0;i<6;i++) e.putInt("a"+i,cal[i]);
         e.apply();
-        return complete ? t("Calibration saved. Release both pedals.","Calibração guardada. Larga os pedais.") : t("Rest saved. Press both pedals fully.","Repouso guardado. Pressiona os dois pedais a fundo.");
+        complete=true;
+        playing=true;
+        return t("Pedals saved.","Pedais calibrados.");
+    }
+    private synchronized void record(int[] v) {
+        sample=v;
+        if(travel!=null)travel.observe(v);
     }
     private void forward(byte[] data,long now) {
         if(!playing){disconnect();message=complete?t("Ready to play","Pronto para jogar"):t("Calibrate the pedals","Calibra os pedais");return;}
@@ -126,17 +128,23 @@ public final class Wheel extends Service {
                 if(n>2 && (raw[1]&0x1e)==0) {
                     // FT232R prepends modem and line status to every USB packet.
                     for(int i=2;i<n;i++) if(core.push(raw[i])){
-                        if(!connected) centre=core.count;
+                        if(!connected){tracker.center();playing=complete;}
                         connected=true;last=now;
-                        int[] v=Arrays.copyOf(core.adc,5);v[4]=core.count;sample=v;
-                        byte[] report=core.report(centre,cal,reverse,menu,Preferences.steering);
+                        int[] v=Arrays.copyOf(core.adc,5);v[4]=core.count;record(v);
+                        Steering profile=Preferences.steering;
+                        int pos=tracker.move(core.count,profile.range);
+                        byte[] report=core.report(pos,cal,reverse,menu,profile);
                         forward(report,now);
                         if(now-updated>=80) {
                             updated=now;
-                            int angle=(int)Math.round(Steering.degrees(core.count-centre)*(reverse?-1:1));
+                            int angle=(int)Math.round(Steering.degrees(pos)*(reverse?-1:1));
                             int output=Math.round(core.out.getShort(2)*100f/32767);
+                            Core.Travel sweep=travel;
+                            if(sweep!=null) message=t("Press each pedal fully, release and save.","Carrega a fundo em cada pedal, larga e guarda.");
+                            String gas=sweep==null && complete ? Math.round((report[11]&255)*100f/255)+"%" : Integer.toString(v[0]);
+                            String brake=sweep==null && complete ? Math.round((report[10]&255)*100f/255)+"%" : Integer.toString(v[1]);
                             metrics=t("Wheel","Direção")+"  "+angle+"°   →   "+output+"%      "+
-                                t("Throttle","Acelerador")+"  "+v[0]+"      "+t("Brake","Travão")+"  "+v[1]+
+                                t("Throttle","Acelerador")+"  "+gas+"      "+t("Brake","Travão")+"  "+brake+
                                 "\nJoystick  "+v[2]+" / "+v[3]+"      "+t("Buttons","Botões")+"   "+
                                 ((core.mask&1)!=0?"A ":"· ")+((core.mask&2)!=0?"B ":"· ")+
                                 ((core.mask&4)!=0?"X ":"· ")+((core.mask&8)!=0?"Y ":"· ")+"      "+t("Errors","Erros")+"  "+core.errors;
@@ -156,10 +164,10 @@ public final class Wheel extends Service {
             try {
                 UsbDevice d=device(manager);
                 if(d==null) message=t("Connect one FTDI UNO via USB.","Liga um único UNO FTDI ao USB.");
-                else if(!manager.hasPermission(d)) message=t("Select Connect USB and allow access.","Seleciona Ligar USB e autoriza a leitura.");
+                else if(!manager.hasPermission(d)) message=t("Reconnect and allow USB access.","Volta a ligar e autoriza o acesso USB.");
                 else stream(manager,d);
             } catch(Exception e){message=e.getMessage();}
-            finally {connected=false;playing=false;sample=null;metrics="";disconnect();}
+            finally {connected=false;playing=false;sample=null;travel=null;metrics="";disconnect();}
             try{Thread.sleep(1500);}catch(InterruptedException e){return;}
         }
     }

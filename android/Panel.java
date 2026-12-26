@@ -32,15 +32,16 @@ public final class Panel extends Activity {
     }
     void click(int n){
         if(n>=8){tune(n);return;}
-        if(n==0){
+        if(n==0 && Wheel.active!=null){
+            stopService(new Intent(this,Wheel.class));
+            say(t("Wheel disconnected.","Volante desligado."));
+        } else if(n==0){
             UsbManager m=getSystemService(UsbManager.class);
             UsbDevice d=Wheel.device(m);
-            if(d==null){say("Liga apenas o UNO FTDI ao USB da Shield.");return;}
+            if(d==null){say(t("Connect one FTDI UNO.","Liga um único UNO FTDI."));return;}
             if(m.hasPermission(d)) startWheel();
             else m.requestPermission(d,PendingIntent.getBroadcast(this,1,new Intent(grant).setPackage(getPackageName()),
                 PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
-        } else if(n==7) {
-            stopService(new Intent(this,Wheel.class)); say(t("Wheel disconnected.","Volante desligado."));
         } else if(Wheel.active!=null) {
             Wheel w=Wheel.active;
             if(w!=null) say(w.action(n));
@@ -57,8 +58,7 @@ public final class Panel extends Activity {
         b.setTextColor(selected?0xff0a2132:0xfff0f7ff);
     }
     private String[] curves(){
-        return new String[]{t("Very gentle","Muito suave"),t("Gentle","Suave"),"Linear",
-            t("Quick","Rápida"),t("Very quick","Muito rápida")};
+        return new String[]{"Linear",t("Fast","Rápida"),t("Very fast","Muito rápida")};
     }
     private void tune(int n){
         Steering s=Preferences.steering;
@@ -74,22 +74,21 @@ public final class Panel extends Activity {
             items=new String[Steering.RANGES.length];
             title=t("Total rotation","Rotação total");
             for(int i=0;i<items.length;i++){
-                items[i]=Steering.RANGES[i]+"°";
+                items[i]=new String[]{"270° · Arcade","360° · "+t("Default","Padrão"),"540° · Pro/Drift"}[i];
                 if(Steering.RANGES[i]==s.range) selected=i;
             }
         } else if(n==9){
-            title=t("Dead zone compensation","Compensação da zona morta");
-            selected=s.compensation;
-            items=new String[31];
-            for(int i=0;i<items.length;i++) items[i]=i+"%";
+            title=t("Reduce the game’s dead zone","Reduzir a zona morta do jogo");
+            selected=s.compensation/10;
+            items=new String[]{t("Off","Desligado"),t("Medium","Médio")+" · 10%",t("High","Alto")+" · 20%"};
         } else {
             items=curves();
             title=t("Sensitivity near the center","Sensibilidade junto ao centro");
-            selected=s.curve+2;
+            selected=s.curve;
         }
         new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(items,selected,(d,i)->{
             Preferences.change(this,new Steering(n==8?Steering.RANGES[i]:s.range,
-                    n==9?i:s.compensation,n==10?i-2:s.curve),Preferences.portuguese());
+                    n==9?i*10:s.compensation,n==10?i:s.curve),Preferences.portuguese());
             updateSettings();
             say(t("Saved. The new response applies immediately.","Guardado. A nova resposta já está ativa."));
             d.dismiss();
@@ -97,9 +96,9 @@ public final class Panel extends Activity {
     }
     private void updateSettings(){
         Steering s=Preferences.steering;
-        keys[8].setText(t("Rotation","Rotação")+"   "+s.range+"°");
-        keys[9].setText(t("Compensation","Compensação")+"   "+s.compensation+"%");
-        keys[10].setText(t("Curve","Curva")+"   "+curves()[s.curve+2]);
+        keys[8].setText(s.range==270?"270° · Arcade":s.range==540?"540° · Pro/Drift":"360° · "+t("Default","Padrão"));
+        keys[9].setText(t("Reduce dead zone","Reduzir zona morta")+"\n"+(s.compensation==0?t("Off","Desligado"):s.compensation+"%"));
+        keys[10].setText(t("Sensitivity","Sensibilidade")+"\n"+curves()[s.curve]);
         keys[11].setText(t("Português","English"));
     }
     private void row(LinearLayout root,int first,String[] names){
@@ -111,13 +110,13 @@ public final class Panel extends Activity {
             keys[j]=b;
             b.setText(names[j]);
             b.setAllCaps(false);
-            b.setTextSize(15);
+            b.setTextSize(14);
             b.setPadding(dp(3),0,dp(3),0);
             b.setFocusable(true);
             paint(b,false);
             b.setOnFocusChangeListener((v,focused)->paint((Button)v,focused));
             b.setOnClickListener(v->click(id));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(43),1);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(51),1);
             lp.setMargins(0,dp(5),dp(7),dp(2));
             row.addView(b,lp);
         }
@@ -133,25 +132,24 @@ public final class Panel extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(38),dp(17),dp(31),dp(20));
         scroll.addView(root);
-        line(root,"VOLANTE    /    UNO                                     USB    •    1.2",14,0xff61e2bc).setTypeface(Typeface.DEFAULT_BOLD);
+        line(root,"VOLANTE    /    UNO                                     USB    •    1.3",14,0xff61e2bc).setTypeface(Typeface.DEFAULT_BOLD);
         line(root,t("Steering and pedals","Direção e pedais"),26,Color.WHITE).setTypeface(Typeface.DEFAULT_BOLD);
         status=line(root,"",16,0xff96c7fa);
         readings=line(root,"",15,0xffeff6ff);
         readings.setMinLines(2);
-        String[] names={t("Connect USB","Ligar USB"),t("Set rest","Marcar repouso"),t("Set maximum","Marcar máximo"),
-            t("Center","Centrar"),"","","",t("Disconnect","Desligar"),"","","",""};
+        String[] names=new String[12];
+        names[1]=t("Center","Centrar");
         row(root,0,names);
-        row(root,4,names);
         line(root,t("STEERING RESPONSE","RESPOSTA DA DIREÇÃO"),12,0xff96c7fa).setTypeface(Typeface.DEFAULT_BOLD);
         row(root,8,names);
         updateSettings();
         hint=line(root,"",14,0xff61e2bc);
-        line(root,t("1   Release the pedals and stick. Set rest, then hold both pedals down and set maximum.\n"+
-                "2   Release both pedals. Center the wheel, start the gamepad and press Home to open your game.\n"+
-                "3   If steering jumps, lower compensation. If it responds late, raise it.    A + B = Menu    X + Y = View",
-                "1   Larga os pedais e o joystick. Marca o repouso, pressiona os dois pedais a fundo e marca o máximo.\n"+
-                "2   Larga os pedais. Centra a roda, ativa o comando e usa Início para abrir o jogo.\n"+
-                "3   Se a direção der um salto, reduz a compensação. Se demorar a reagir, aumenta-a.    A + B = Menu    X + Y = Ver"),13,0xffbdd1e3);
+        line(root,t("1   Connect the controller. To calibrate, release both pedals and the stick, then choose Calibrate pedals.\n"+
+                "2   Press each pedal fully, one at a time. Release both, then save. Check that each reaches 100%.\n"+
+                "3   Center sets straight ahead. Press Home to play. A + B = Menu. X + Y = View.",
+                "1   Liga o comando. Para calibrar, larga os pedais e o joystick e escolhe Calibrar pedais.\n"+
+                "2   Carrega a fundo num pedal de cada vez. Larga os dois, guarda e confirma que chegam a 100%.\n"+
+                "3   Centrar define a marcha em frente. Usa Início para abrir o jogo. A + B = Menu. X + Y = Ver."),14,0xffbdd1e3);
         setContentView(scroll);
         keys[0].requestFocus();
     }
@@ -161,9 +159,10 @@ public final class Panel extends Activity {
             status.setText(w==null?t("Wheel disconnected","Volante desligado"):w.message);
             readings.setText(w==null||w.metrics.isEmpty()?t("Wheel   —            Throttle   —            Brake   —\nJoystick   —            Buttons   —",
                     "Direção   —            Acelerador   —            Travão   —\nJoystick   —            Botões   —"):w.metrics);
-            keys[4].setText(w!=null&&w.playing?t("Stop gamepad","Parar comando"):t("Start gamepad","Ativar comando"));
-            keys[5].setText(w!=null&&w.reverse?t("Inverted steering","Direção invertida"):t("Normal steering","Direção normal"));
-            keys[6].setText(w!=null&&w.menu?t("D-pad","Joystick em cruz"):t("Right stick","Joystick livre"));
+            keys[0].setText(w==null?t("Connect controller","Ligar comando"):t("Disconnect controller","Desligar comando"));
+            keys[2].setText(w!=null&&w.travel!=null?t("Save pedals","Guardar pedais"):t("Calibrate pedals","Calibrar pedais"));
+            boolean dpad=w==null?getSharedPreferences("wheel",MODE_PRIVATE).getBoolean("menu",false):w.menu;
+            keys[3].setText(dpad?t("Stick · D-pad","Joystick · Cruz direcional"):t("Stick · Right analog","Joystick · Analógico direito"));
             hint.setText(SystemClock.elapsedRealtime()<noteUntil&&!note.isEmpty()?note:
                 w!=null&&w.complete?t("Calibration saved. Use Center to set straight ahead.","Calibração guardada. Usa Centrar para definir a marcha em frente."):
                 t("The initial wheel position is zero.","A posição inicial da roda define o zero."));
