@@ -57,17 +57,21 @@ public final class Panel extends Activity {
         bg.setCornerRadius(dp(9));b.setBackground(bg);
         b.setTextColor(selected?0xff0a2132:0xfff0f7ff);
     }
-    private String[] adjustments(){
-        return new String[]{"−10%", "Normal", "+10%"};
+    private String[] types(){
+        return new String[]{"Linear", t("Progressive Soft","Progressiva suave"), t("Progressive Sport","Progressiva desportiva")};
     }
     private String[] reductions(){
-        return new String[]{t("Low","Baixa")+" · 10%", "Normal · 20%", t("High","Alta")+" · 30%"};
+        return new String[]{t("Low","Baixa")+" · 5%", "Normal · 10%", t("High","Alta")+" · 20%"};
     }
     private void tune(int n){
         Steering s=Preferences.steering;
         if(n==11){
-            Preferences.change(this,s,!Preferences.portuguese());
-            recreate();
+            new AlertDialog.Builder(this).setTitle(t("Language","Idioma"))
+                    .setSingleChoiceItems(new String[]{"English","Português"},Preferences.portuguese()?1:0,(d,i)->{
+                        Preferences.change(this,s,i==1);
+                        d.dismiss();
+                        recreate();
+                    }).show();
             return;
         }
         String[] items;
@@ -82,16 +86,16 @@ public final class Panel extends Activity {
             }
         } else if(n==9){
             title=t("Reduce the game’s dead zone","Reduzir a zona morta do jogo");
-            selected=s.compensation/10-1;
+            selected=s.level();
             items=reductions();
         } else {
-            items=adjustments();
-            title=t("Fine tuning","Ajuste fino");
-            selected=1+s.trim/10;
+            items=types();
+            title=t("Steering type","Tipo de direção");
+            selected=s.type;
         }
         new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(items,selected,(d,i)->{
             Preferences.change(this,new Steering(n==8?Steering.RANGES[i]:s.range,
-                    n==9?(i+1)*10:s.compensation,n==10?(i-1)*10:s.trim),Preferences.portuguese());
+                    n==9?Steering.LEVELS[i]:s.compensation,n==10?i:s.type),Preferences.portuguese());
             updateSettings();
             say(t("Saved. The new response applies immediately.","Guardado. A nova resposta já está ativa."));
             d.dismiss();
@@ -100,9 +104,9 @@ public final class Panel extends Activity {
     private void updateSettings(){
         Steering s=Preferences.steering;
         keys[8].setText(s.range==270?"270° · Arcade":s.range==540?"540° · Pro/Drift":"360° · "+t("Default","Padrão"));
-        keys[9].setText(t("Reduce dead zone","Reduzir zona morta")+"\n"+reductions()[s.compensation/10-1]);
-        keys[10].setText(t("Fine tuning","Ajuste fino")+"\n"+adjustments()[1+s.trim/10]);
-        keys[11].setText(t("Português","English"));
+        keys[9].setText(t("Reduce dead zone","Reduzir zona morta")+"\n"+reductions()[s.level()]);
+        keys[10].setText(t("Steering type","Tipo de direção")+"\n"+types()[s.type]);
+        keys[11].setText(t("Language\nEnglish","Idioma\nPortuguês"));
     }
     private void row(LinearLayout root,int first,String[] names){
         LinearLayout row=new LinearLayout(this);
@@ -135,7 +139,7 @@ public final class Panel extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(38),dp(17),dp(31),dp(20));
         scroll.addView(root);
-        line(root,"VOLANTE    /    UNO                                     USB    •    1.4.0",14,0xff61e2bc).setTypeface(Typeface.DEFAULT_BOLD);
+        line(root,"VOLANTE    /    UNO                                     USB    •    1.5.0",14,0xff61e2bc).setTypeface(Typeface.DEFAULT_BOLD);
         line(root,t("Steering and pedals","Direção e pedais"),26,Color.WHITE).setTypeface(Typeface.DEFAULT_BOLD);
         status=line(root,"",16,0xff96c7fa);
         readings=line(root,"",15,0xffeff6ff);

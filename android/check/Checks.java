@@ -9,23 +9,23 @@ class Checks {
     }
     public static void main(String[] args) {
         Core c=new Core();
-        Steering low=new Steering(360,10,0);
-        Steering high=new Steering(360,30,0);
-        assert low.axis(600,false)==18022 && high.axis(600,false)==21299;
-        assert new Steering(360,0,0).axis(600,false)==19660;
-        Steering tuned=new Steering(360,20,0);
+        Steering low=new Steering(360,5,0);
+        Steering tuned=new Steering(360,10,1);
         assert tuned.axis(0,false)==0;
         assert tuned.axis(1,false)>0 && tuned.axis(1,false)<1000;
-        assert tuned.axis(20,false)>6553; // A game rejecting 20% can see a 3 degree turn.
-        assert Math.abs(tuned.axis(600,false)/32767.0-0.60)<0.001;
-        assert Math.abs(new Steering(360,20,-10).axis(600,false)/32767.0-.56)<.001;
-        assert Math.abs(new Steering(360,20,10).axis(600,false)/32767.0-.64)<.001;
-        int[][] stops={{1000,900,818},{1333,1200,1091},{2000,1800,1636}};
+        assert tuned.axis(20,false)>3277;
+        assert Steering.migrate(10)==5 && Steering.migrate(20)==10 && Steering.migrate(30)==20;
+        double[] halfway={.55,.465625,.38125};
+        for(int mode=0;mode<3;mode++){
+            Steering s=new Steering(360,10,mode);
+            assert Math.abs(s.axis(600,false)/32767.0-halfway[mode])<.00002;
+        }
+        int[] stops={900,1200,1800};
         int row=0;
         for(int degrees:new int[]{270,360,540}) {
-            for(int offset:new int[]{10,20,30}) for(int trim:new int[]{-10,0,10}){
-                Steering profile=new Steering(degrees,offset,trim);
-                int stop=stops[row][1+trim/10];
+            for(int offset:new int[]{5,10,20}) for(int mode=0;mode<3;mode++){
+                Steering profile=new Steering(degrees,offset,mode);
+                int stop=stops[row];
                 Steering.Tracker tr=new Steering.Tracker();
                 assert tr.move(400,profile)==0;
                 assert tr.move(24400,profile)==stop;
@@ -63,11 +63,11 @@ class Checks {
         assert !feed(c,x.substring(0,10));
         assert feed(c,x.substring(10));
         ByteBuffer b=ByteBuffer.wrap(c.report(600,cal,false,false,low)).order(ByteOrder.LITTLE_ENDIAN);
-        assert b.getShort(0)==8 && b.getShort(2)==18022;
+        assert b.getShort(0)==8 && b.getShort(2)==17203;
         assert (b.get(10)&255)==128 && (b.get(11)&255)==255 && b.get(12)==8;
         byte[] stationary = b.array().clone();
         c.report(c.count,cal,false,false,tuned);
-        assert b.getShort(2)>18022;
+        assert b.getShort(2)>17203;
         for(int i=0;i<Core.SIZE;i++) if(i!=2 && i!=3) assert b.get(i)==stationary[i];
         assert feed(c,"5739020348f4ffff5e0178000000fe010000ba0c");
         c.report(c.count,cal,true,true,low);

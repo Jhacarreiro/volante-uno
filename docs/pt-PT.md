@@ -16,7 +16,7 @@ Confirma as ligações com a placa desligada. Grava `wheel.hex` seguindo [os pas
 
 1. Extrai o ZIP da versão publicada. No PC instala Python e [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools). Ativa a depuração de rede da TV numa rede de confiança e autoriza apenas o teu PC.
 2. Na pasta extraída, substitui `ENDERECO:PORTA` pelo endereço da TV. Para instalar, corre `py -3 start.py ENDERECO:PORTA --install`. Depois de um reinício da TV, usa o mesmo comando sem `--install`. Em Linux ou macOS usa `python3` em vez de `py -3`.
-3. Liga o volante por USB e escolhe **Ligar comando**. Autoriza o acesso. A tecla **Português** muda o idioma se a aplicação abrir em inglês.
+3. Liga o volante por USB e escolhe **Ligar comando**. Autoriza o acesso. O botão de idioma mostra a língua atual. Seleciona-o para escolher Português ou English.
 4. Larga os pedais e o joystick e escolhe **Calibrar pedais**. Pressiona e larga cada pedal a fundo, um de cada vez. Escolhe **Guardar pedais** e usa **Centrar** na posição que quiseres como zero.
 5. O comando ativa-se após a calibração. Para parar, usa **Desligar comando**. O botão do joystick alterna entre analógico direito e cruz direcional. Usa Início para abrir o jogo com o Volante UNO em segundo plano. A + B abre o menu e X + Y corresponde a Ver.
 
@@ -29,7 +29,7 @@ Na pasta extraída, corre `py -3 -m pip install -r requirements.txt` e `py -3 Vo
 ## Ajustes
 
 - **Rotação** define o curso total em 270° Arcade, 360° Padrão ou 540° Pro/Drift. Com 360°, meia volta para cada lado chega ao máximo.
-- **Reduzir zona morta** começa em Normal (20%). Experimenta Baixa (10%) se o carro reagir de repente ou Alta (30%) se demorar a virar.
-- **Ajuste fino** altera a sensibilidade em −10%, Normal ou +10%. Em 360°, o curso total passa a cerca de 400°, 360° ou 327°, respetivamente.
+- **Reduzir zona morta** começa em Normal (10%). Experimenta Baixa (5%) se o carro reagir de repente ou Alta (20%) se demorar a virar.
+- **Tipo de direção** permite escolher Linear, Progressiva suave ou Progressiva desportiva. A desportiva tem mais precisão no centro e reage mais perto dos limites. A instalação inicial usa inglês, 360°, Progressiva suave e redução Normal (10%).
 
 A roda não tem batentes físicos. O movimento além do limite é ignorado. A direção começa a regressar imediatamente quando invertemos o sentido. Se ultrapassares o limite, o zero pode mudar em relação à marca física. Alinha a marca e usa Centrar. A calibração fica guardada em cada dispositivo.

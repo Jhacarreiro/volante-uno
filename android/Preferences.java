@@ -2,22 +2,24 @@ package pt.volante.uno;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import java.util.Locale;
+
 
 final class Preferences {
     static volatile Steering steering;
     private static volatile boolean pt;
     static void load(Context context) {
         SharedPreferences p=context.getSharedPreferences("wheel",Context.MODE_PRIVATE);
-        pt=p.getBoolean("pt",p.contains("complete") || "pt".equals(Locale.getDefault().getLanguage()));
-        if(!p.contains("pt"))p.edit().putBoolean("pt",pt).apply();
+        pt=p.getBoolean("pt",false);
+        int percent=p.contains("reduction") ? p.getInt("reduction",Steering.DEFAULT_COMPENSATION)
+                : Steering.migrate(p.getInt("compensation",20));
         steering=new Steering(p.getInt("range",Steering.DEFAULT_RANGE),
-                p.getInt("compensation",Steering.DEFAULT_COMPENSATION),p.getInt("trim",0));
+                percent,p.getInt("steeringType",Steering.SOFT));
+        if(!p.contains("reduction")) change(context,steering,pt);
     }
     static void change(Context context,Steering s,boolean portuguese){
         context.getSharedPreferences("wheel",Context.MODE_PRIVATE).edit()
-                .putInt("range",s.range).putInt("compensation",s.compensation)
-                .putInt("trim",s.trim).putBoolean("pt",portuguese).apply();
+                .putInt("range",s.range).putInt("reduction",s.compensation)
+                .putInt("steeringType",s.type).putBoolean("pt",portuguese).apply();
         steering=s;
         pt=portuguese;
     }

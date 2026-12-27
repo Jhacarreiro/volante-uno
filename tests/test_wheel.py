@@ -12,19 +12,19 @@ class WheelTests(unittest.TestCase):
     def test_deadzone_and_center(self):
         self.assertEqual(steer(0, profile), 0)
         self.assertTrue(0 < steer(.15, profile) < .02)
-        self.assertTrue(steer(3, profile) > .20)
-        self.assertAlmostEqual(steer(90, profile), .60)
-        self.assertAlmostEqual(steer(90,dict(profile,trim=-10)),.56,places=3)
-        self.assertAlmostEqual(steer(90,dict(profile,trim=10)),.64,places=3)
-        for percent, expected in ((10,.55), (20,.60), (30,.65)):
-            cfg = dict(profile, compensation=percent)
+        self.assertTrue(steer(3, profile) > .10)
+        self.assertAlmostEqual(steer(90, profile), .465625)
+        for mode, expected in enumerate((.55, .465625, .38125)):
+            cfg = dict(profile, steering_type=mode)
             self.assertAlmostEqual(steer(90, cfg), expected)
             self.assertAlmostEqual(steer(-90, cfg), -expected)
+            if mode:
+                self.assertGreater(steer(175,cfg)-steer(165,cfg),steer(15,cfg)-steer(5,cfg))
 
     def test_reversal_wrap_and_saturation(self):
         for rotation in (270, 360, 540):
-            for trim in (-10,0,10):
-                cfg = dict(profile, rotation=rotation, trim=trim)
+            for mode in range(3):
+                cfg = dict(profile, rotation=rotation, steering_type=mode)
                 limit = w["stop_ticks"](cfg)*.15
                 self.assertAlmostEqual(steer(limit, cfg), 1)
                 self.assertEqual(steer(-limit-40, cfg), -1)
@@ -48,8 +48,8 @@ class WheelTests(unittest.TestCase):
         buf.extend(data[7:])
         sample, = w["decode"](buf)
         cfg = dict(profile, rest=[200, 680], down=[800, 120], joy=[510, 509])
-        for trim in (-10, 0, 10):
-            values = w["convert"](sample, sample[0], dict(cfg, trim=trim))
+        for mode in range(3):
+            values = w["convert"](sample, sample[0], dict(cfg, steering_type=mode))
             self.assertEqual(values[0], 0)
             self.assertAlmostEqual(values[1], 1)
             self.assertAlmostEqual(values[2], .5)

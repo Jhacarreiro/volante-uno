@@ -5,12 +5,11 @@ import time
 import ctypes
 import os
 import json
-import locale
 
 FRAME = struct.Struct('<2sBBi4HBBH')
 CONFIG = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'VolanteUNO' / 'calibration.json'
 DEFAULT = dict(rest=[0, 0], down=[1023, 1023], joy=[512, 512], reverse=False, ppr=600,
-               rotation=360, compensation=20, trim=0)
+               rotation=360, compensation=10, steering_type=1)
 NEUTRAL = (0.0, 0.0, 0.0, 0.0, 0.0, 0)
 
 
@@ -18,7 +17,8 @@ def tr(en, pt):
     return pt if PORTUGUESE else en
 
 
-PORTUGUESE = (os.environ.get('VOLANTE_LANG') or (locale.getlocale()[0] or 'en')).lower().startswith(('pt','portuguese'))
+PORTUGUESE = os.environ.get('VOLANTE_LANG', 'en').lower().startswith('pt')
+LEVELS = (5, 10, 20)
 
 
 def crc16(block):
@@ -59,7 +59,7 @@ def angle(ticks, centre, cfg):
 
 
 def stop_ticks(cfg):
-    return round(cfg["rotation"] * cfg["ppr"] / (180 * (1 + cfg["trim"] / 100)))
+    return round(cfg["rotation"] * cfg["ppr"] / 180)
 
 
 def limit_center(ticks, center, cfg):
@@ -69,7 +69,8 @@ def limit_center(ticks, center, cfg):
 
 
 def steering(degrees, cfg):
-    shaped = min(1.0, abs(degrees) * cfg["ppr"] / (90 * stop_ticks(cfg)))
+    x = min(1.0, abs(degrees) * cfg["ppr"] / (90 * stop_ticks(cfg)))
+    shaped = x + 0.25 * cfg["steering_type"] * (x**3 - x)
     offset = cfg["compensation"] / 100
     output = offset * min(1.0, abs(degrees) / 3.0) + (1 - offset) * shaped
     return -output if degrees < 0 else output
@@ -137,13 +138,17 @@ def run():
     frame.pack(fill='both', expand=True)
     cfg = DEFAULT.copy()
     if CONFIG.is_file():
-        cfg.update(json.loads(CONFIG.read_text(encoding='utf-8')))
+        saved=json.loads(CONFIG.read_text(encoding='utf-8'))
+        if 'steering_type' not in saved:
+            saved['compensation']={10:5,20:10,30:20}.get(saved.get('compensation'),10)
+        cfg.update(saved)
     if cfg['rotation'] not in RANGES:
         cfg['rotation']=360
     cfg.pop('curve', None)
-    if cfg['trim'] not in (-10,0,10):
-        cfg['trim']=0
-    if cfg['compensation'] not in (10, 20, 30):
+    cfg.pop('trim', None)
+    if cfg['steering_type'] not in (0,1,2):
+        cfg['steering_type']=1
+    if cfg['compensation'] not in LEVELS:
         cfg['compensation']=DEFAULT['compensation']
     if not isinstance(cfg.get('ppr'),int) or cfg['ppr'] <= 0:
         cfg['ppr']=600
@@ -186,8 +191,8 @@ def run():
         tmp.replace(CONFIG)
 
     def update_profile(_):
-        cfg.update(rotation=RANGES[profiles[0].current()], compensation=10*(profiles[1].current()+1),
-                   trim=(profiles[2].current()-1)*10)
+        cfg.update(rotation=RANGES[profiles[0].current()], compensation=LEVELS[profiles[1].current()],
+                   steering_type=profiles[2].current())
         save()
         if pad:
             pad.send(convert(sample,centre,cfg))
@@ -195,10 +200,10 @@ def run():
     profiles=[]
     for column, (name, choices, initial) in enumerate((
         (tr("Rotation","Rotação"), ["270° Arcade",tr("360° Default","360° Padrão"),"540° Pro/Drift"], RANGES.index(cfg['rotation'])),
-        (tr("Reduce dead zone","Reduzir zona morta"), [tr("Low","Baixa")+" 10%","Normal 20%",tr("High","Alta")+" 30%"],cfg['compensation']//10-1),
-        (tr("Fine tuning","Ajuste fino"), ["−10%","Normal","+10%"],1+cfg['trim']//10))):
+        (tr("Reduce dead zone","Reduzir zona morta"), [tr("Low","Baixa")+" 5%","Normal 10%",tr("High","Alta")+" 20%"],LEVELS.index(cfg['compensation'])),
+        (tr("Steering type","Tipo de direção"), ["Linear",tr("Progressive Soft","Progressiva suave"),tr("Progressive Sport","Progressiva desportiva")],cfg['steering_type']))):
         ttk.Label(frame,text=name).grid(row=12,column=column,pady=(8,2))
-        box=ttk.Combobox(frame,values=choices,state='readonly',width=15)
+        box=ttk.Combobox(frame,values=choices,state='readonly',width=23 if column==2 else 15)
         box.current(initial)
         box.grid(row=13,column=column)
         box.bind("<<ComboboxSelected>>",update_profile)
