@@ -30,6 +30,6 @@ Na pasta extraída, corre `py -3 -m pip install -r requirements.txt` e `py -3 Vo
 
 - **Rotação** define o curso total em 270° Arcade, 360° Padrão ou 540° Pro/Drift. Com 360°, meia volta para cada lado chega ao máximo.
 - **Reduzir zona morta** começa em Normal (20%). Experimenta Baixa (10%) se o carro reagir de repente ou Alta (30%) se demorar a virar.
-- **Sensibilidade** permite escolher Linear, Rápida ou Muito rápida.
+- **Ajuste fino** altera a sensibilidade em −10%, Normal ou +10%. Em 360°, o curso total passa a cerca de 400°, 360° ou 327°, respetivamente.
 
-A roda não tem batentes físicos. O movimento além do limite é ignorado. A direção começa a regressar imediatamente quando invertemos o sentido. A calibração fica guardada em cada dispositivo.
+A roda não tem batentes físicos. O movimento além do limite é ignorado. A direção começa a regressar imediatamente quando invertemos o sentido. Se ultrapassares o limite, o zero pode mudar em relação à marca física. Alinha a marca e usa Centrar. A calibração fica guardada em cada dispositivo.

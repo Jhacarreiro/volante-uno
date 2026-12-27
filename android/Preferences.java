@@ -12,12 +12,12 @@ final class Preferences {
         pt=p.getBoolean("pt",p.contains("complete") || "pt".equals(Locale.getDefault().getLanguage()));
         if(!p.contains("pt"))p.edit().putBoolean("pt",pt).apply();
         steering=new Steering(p.getInt("range",Steering.DEFAULT_RANGE),
-                p.getInt("compensation",Steering.DEFAULT_COMPENSATION),p.getInt("curve",0));
+                p.getInt("compensation",Steering.DEFAULT_COMPENSATION),p.getInt("trim",0));
     }
     static void change(Context context,Steering s,boolean portuguese){
         context.getSharedPreferences("wheel",Context.MODE_PRIVATE).edit()
                 .putInt("range",s.range).putInt("compensation",s.compensation)
-                .putInt("curve",s.curve).putBoolean("pt",portuguese).apply();
+                .putInt("trim",s.trim).putBoolean("pt",portuguese).apply();
         steering=s;
         pt=portuguese;
     }

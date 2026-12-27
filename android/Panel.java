@@ -57,8 +57,8 @@ public final class Panel extends Activity {
         bg.setCornerRadius(dp(9));b.setBackground(bg);
         b.setTextColor(selected?0xff0a2132:0xfff0f7ff);
     }
-    private String[] curves(){
-        return new String[]{"Linear",t("Fast","Rápida"),t("Very fast","Muito rápida")};
+    private String[] adjustments(){
+        return new String[]{"−10%", "Normal", "+10%"};
     }
     private String[] reductions(){
         return new String[]{t("Low","Baixa")+" · 10%", "Normal · 20%", t("High","Alta")+" · 30%"};
@@ -85,13 +85,13 @@ public final class Panel extends Activity {
             selected=s.compensation/10-1;
             items=reductions();
         } else {
-            items=curves();
-            title=t("Sensitivity near the center","Sensibilidade junto ao centro");
-            selected=s.curve;
+            items=adjustments();
+            title=t("Fine tuning","Ajuste fino");
+            selected=1+s.trim/10;
         }
         new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(items,selected,(d,i)->{
             Preferences.change(this,new Steering(n==8?Steering.RANGES[i]:s.range,
-                    n==9?(i+1)*10:s.compensation,n==10?i:s.curve),Preferences.portuguese());
+                    n==9?(i+1)*10:s.compensation,n==10?(i-1)*10:s.trim),Preferences.portuguese());
             updateSettings();
             say(t("Saved. The new response applies immediately.","Guardado. A nova resposta já está ativa."));
             d.dismiss();
@@ -101,7 +101,7 @@ public final class Panel extends Activity {
         Steering s=Preferences.steering;
         keys[8].setText(s.range==270?"270° · Arcade":s.range==540?"540° · Pro/Drift":"360° · "+t("Default","Padrão"));
         keys[9].setText(t("Reduce dead zone","Reduzir zona morta")+"\n"+reductions()[s.compensation/10-1]);
-        keys[10].setText(t("Sensitivity","Sensibilidade")+"\n"+curves()[s.curve]);
+        keys[10].setText(t("Fine tuning","Ajuste fino")+"\n"+adjustments()[1+s.trim/10]);
         keys[11].setText(t("Português","English"));
     }
     private void row(LinearLayout root,int first,String[] names){
@@ -135,7 +135,7 @@ public final class Panel extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(38),dp(17),dp(31),dp(20));
         scroll.addView(root);
-        line(root,"VOLANTE    /    UNO                                     USB    •    1.3.1",14,0xff61e2bc).setTypeface(Typeface.DEFAULT_BOLD);
+        line(root,"VOLANTE    /    UNO                                     USB    •    1.4.0",14,0xff61e2bc).setTypeface(Typeface.DEFAULT_BOLD);
         line(root,t("Steering and pedals","Direção e pedais"),26,Color.WHITE).setTypeface(Typeface.DEFAULT_BOLD);
         status=line(root,"",16,0xff96c7fa);
         readings=line(root,"",15,0xffeff6ff);

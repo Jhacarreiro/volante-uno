@@ -10,7 +10,7 @@ import locale
 FRAME = struct.Struct('<2sBBi4HBBH')
 CONFIG = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'VolanteUNO' / 'calibration.json'
 DEFAULT = dict(rest=[0, 0], down=[1023, 1023], joy=[512, 512], reverse=False, ppr=600,
-               rotation=360, compensation=20, curve=0)
+               rotation=360, compensation=20, trim=0)
 NEUTRAL = (0.0, 0.0, 0.0, 0.0, 0.0, 0)
 
 
@@ -58,15 +58,18 @@ def angle(ticks, centre, cfg):
     return delta * (-90 if cfg["reverse"] else 90) / cfg["ppr"]
 
 
+def stop_ticks(cfg):
+    return round(cfg["rotation"] * cfg["ppr"] / (180 * (1 + cfg["trim"] / 100)))
+
+
 def limit_center(ticks, center, cfg):
     delta = (ticks - center + 2**31) % 2**32 - 2**31
-    limit = round(cfg["rotation"] * cfg["ppr"] / 180)
+    limit = stop_ticks(cfg)
     return ticks - max(-limit, min(limit, delta))
 
 
 def steering(degrees, cfg):
-    x = min(1.0, abs(degrees) * 2 / cfg["rotation"])
-    shaped = x + 0.30 * cfg["curve"] * x * (1.0 - x)
+    shaped = min(1.0, abs(degrees) * cfg["ppr"] / (90 * stop_ticks(cfg)))
     offset = cfg["compensation"] / 100
     output = offset * min(1.0, abs(degrees) / 3.0) + (1 - offset) * shaped
     return -output if degrees < 0 else output
@@ -137,7 +140,9 @@ def run():
         cfg.update(json.loads(CONFIG.read_text(encoding='utf-8')))
     if cfg['rotation'] not in RANGES:
         cfg['rotation']=360
-    cfg['curve']=max(0,min(2,cfg['curve']))
+    cfg.pop('curve', None)
+    if cfg['trim'] not in (-10,0,10):
+        cfg['trim']=0
     if cfg['compensation'] not in (10, 20, 30):
         cfg['compensation']=DEFAULT['compensation']
     if not isinstance(cfg.get('ppr'),int) or cfg['ppr'] <= 0:
@@ -182,7 +187,7 @@ def run():
 
     def update_profile(_):
         cfg.update(rotation=RANGES[profiles[0].current()], compensation=10*(profiles[1].current()+1),
-                   curve=profiles[2].current())
+                   trim=(profiles[2].current()-1)*10)
         save()
         if pad:
             pad.send(convert(sample,centre,cfg))
@@ -191,7 +196,7 @@ def run():
     for column, (name, choices, initial) in enumerate((
         (tr("Rotation","Rotação"), ["270° Arcade",tr("360° Default","360° Padrão"),"540° Pro/Drift"], RANGES.index(cfg['rotation'])),
         (tr("Reduce dead zone","Reduzir zona morta"), [tr("Low","Baixa")+" 10%","Normal 20%",tr("High","Alta")+" 30%"],cfg['compensation']//10-1),
-        (tr("Sensitivity","Sensibilidade"), ["Linear",tr("Fast","Rápida"),tr("Very fast","Muito rápida")],cfg['curve']))):
+        (tr("Fine tuning","Ajuste fino"), ["−10%","Normal","+10%"],1+cfg['trim']//10))):
         ttk.Label(frame,text=name).grid(row=12,column=column,pady=(8,2))
         box=ttk.Combobox(frame,values=choices,state='readonly',width=15)
         box.current(initial)

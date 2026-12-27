@@ -26,11 +26,11 @@ This is a gamepad adapter. There is no force feedback, motor control, physical c
 |---|---|---|
 | Total rotation | 270° Arcade, 360° Default, 540° Pro/Drift | 360° |
 | Reduce dead zone | Low (10%), Normal (20%), High (30%) | 20% |
-| Sensitivity near center | Linear, Fast, Very fast | Linear |
+| Fine tuning | −10%, Normal, +10% | Normal |
 
-At 360°, turning 180° either way produces full steering. At the default settings, 3° sends about 21% stick input, 90° sends 60%, and the center is exactly zero. The first 3° progressively apply compensation. If the car snaps into a turn, lower compensation. If you have to turn too far before the car reacts, increase it. Saved Off settings migrate to Normal. Existing 10% and 20% settings keep their values.
+At 360° with Normal fine tuning, turning 180° either way produces full steering. At the default settings, 3° sends about 21% stick input, 90° sends 60%, and the center is exactly zero. The first 3° progressively apply compensation. If the car snaps into a turn, lower compensation. If you have to turn too far before the car reacts, increase it. Saved Off settings migrate to Normal. Existing 10% and 20% settings keep their values.
 
-Settings persist on each device. The encoder has no absolute center. Extra travel at full lock is discarded. Turn back one encoder tick and steering immediately starts returning to center. A game with a different dead zone may need a different setting.
+Fine tuning scales steering gain. At 360°, −10% gives about 400° total travel and +10% about 327°. The first upgrade from the older sensitivity curves starts at Normal. Settings persist on each device. The encoder has no absolute center. Extra travel at full lock is discarded. Turn back one encoder tick and steering immediately starts returning to center. If you turn past the stop, the physical center mark shifts by that excess. Align your mark and press Center to reset it. A game with a different dead zone may need a different setting.
 
 ## What's included
 

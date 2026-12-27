@@ -18,22 +18,24 @@ class Checks {
         assert tuned.axis(1,false)>0 && tuned.axis(1,false)<1000;
         assert tuned.axis(20,false)>6553; // A game rejecting 20% can see a 3 degree turn.
         assert Math.abs(tuned.axis(600,false)/32767.0-0.60)<0.001;
-        assert new Steering(360,20,1).axis(600,false)>tuned.axis(600,false);
-        assert new Steering(360,20,2).axis(600,false)>tuned.axis(600,false);
+        assert Math.abs(new Steering(360,20,-10).axis(600,false)/32767.0-.56)<.001;
+        assert Math.abs(new Steering(360,20,10).axis(600,false)/32767.0-.64)<.001;
+        int[][] stops={{1000,900,818},{1333,1200,1091},{2000,1800,1636}};
+        int row=0;
         for(int degrees:new int[]{270,360,540}) {
-            int stop=degrees*10/3;
-            Steering.Tracker tr=new Steering.Tracker();
-            assert tr.move(400,degrees)==0;
-            assert tr.move(24400,degrees)==stop;
-            assert tr.move(24399,degrees)==stop-1;
-            assert tr.move(24400-stop,degrees)==0;
-            assert tr.move(-24400,degrees)==-stop;
-            assert tr.move(-24399,degrees)==1-stop;
-            tr.center();
-            assert tr.move(Integer.MAX_VALUE,degrees)==0;
-            assert tr.move(Integer.MIN_VALUE,degrees)==1;
-            for(int offset:new int[]{10,20,30}) for(int curve=0;curve<=2;curve++){
-                Steering profile=new Steering(degrees,offset,curve);
+            for(int offset:new int[]{10,20,30}) for(int trim:new int[]{-10,0,10}){
+                Steering profile=new Steering(degrees,offset,trim);
+                int stop=stops[row][1+trim/10];
+                Steering.Tracker tr=new Steering.Tracker();
+                assert tr.move(400,profile)==0;
+                assert tr.move(24400,profile)==stop;
+                assert tr.move(24399,profile)==stop-1;
+                assert tr.move(24400-stop,profile)==0;
+                assert tr.move(-24400,profile)==-stop;
+                assert tr.move(-24399,profile)==1-stop;
+                tr.center();
+                assert tr.move(Integer.MAX_VALUE,profile)==0;
+                assert tr.move(Integer.MIN_VALUE,profile)==1;
                 int last=0;
                 for(int t=1;t<=stop;t++){
                     int current=profile.axis(t,false);
@@ -44,6 +46,7 @@ class Checks {
                 }
                 assert last==32767 && profile.axis(stop+100,false)==32767;
             }
+            row++;
         }
         assert tuned.axis(Integer.MIN_VALUE,false)==-32767;
         System.out.println("OK - 27 steering profiles, both directions, neutral, ramp, full lock");

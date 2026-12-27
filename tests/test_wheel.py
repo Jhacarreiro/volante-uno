@@ -14,8 +14,8 @@ class WheelTests(unittest.TestCase):
         self.assertTrue(0 < steer(.15, profile) < .02)
         self.assertTrue(steer(3, profile) > .20)
         self.assertAlmostEqual(steer(90, profile), .60)
-        self.assertGreater(steer(90, dict(profile, curve=1)), .60)
-        self.assertGreater(steer(90, dict(profile, curve=2)), .60)
+        self.assertAlmostEqual(steer(90,dict(profile,trim=-10)),.56,places=3)
+        self.assertAlmostEqual(steer(90,dict(profile,trim=10)),.64,places=3)
         for percent, expected in ((10,.55), (20,.60), (30,.65)):
             cfg = dict(profile, compensation=percent)
             self.assertAlmostEqual(steer(90, cfg), expected)
@@ -23,10 +23,10 @@ class WheelTests(unittest.TestCase):
 
     def test_reversal_wrap_and_saturation(self):
         for rotation in (270, 360, 540):
-            for curve in range(3):
-                cfg = dict(profile, rotation=rotation, curve=curve)
-                limit = rotation / 2
-                self.assertEqual(steer(limit, cfg), 1)
+            for trim in (-10,0,10):
+                cfg = dict(profile, rotation=rotation, trim=trim)
+                limit = w["stop_ticks"](cfg)*.15
+                self.assertAlmostEqual(steer(limit, cfg), 1)
                 self.assertEqual(steer(-limit-40, cfg), -1)
                 self.assertLess(steer(limit-1, cfg), 1)
                 for angle in (.15, 3, 5, 68):
@@ -48,8 +48,8 @@ class WheelTests(unittest.TestCase):
         buf.extend(data[7:])
         sample, = w["decode"](buf)
         cfg = dict(profile, rest=[200, 680], down=[800, 120], joy=[510, 509])
-        for curve in (-2, 0, 2):
-            values = w["convert"](sample, sample[0], dict(cfg, curve=curve))
+        for trim in (-10, 0, 10):
+            values = w["convert"](sample, sample[0], dict(cfg, trim=trim))
             self.assertEqual(values[0], 0)
             self.assertAlmostEqual(values[1], 1)
             self.assertAlmostEqual(values[2], .5)

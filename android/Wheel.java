@@ -132,7 +132,7 @@ public final class Wheel extends Service {
                         connected=true;last=now;
                         int[] v=Arrays.copyOf(core.adc,5);v[4]=core.count;record(v);
                         Steering profile=Preferences.steering;
-                        int pos=tracker.move(core.count,profile.range);
+                        int pos=tracker.move(core.count,profile);
                         byte[] report=core.report(pos,cal,reverse,menu,profile);
                         forward(report,now);
                         if(now-updated>=80) {
