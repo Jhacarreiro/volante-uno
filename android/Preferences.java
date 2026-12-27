@@ -13,13 +13,13 @@ final class Preferences {
         int percent=p.contains("reduction") ? p.getInt("reduction",Steering.DEFAULT_COMPENSATION)
                 : Steering.migrate(p.getInt("compensation",20));
         steering=new Steering(p.getInt("range",Steering.DEFAULT_RANGE),
-                percent,p.getInt("steeringType",Steering.SOFT));
+                percent,p.getInt("steeringType",Steering.SOFT),p.getInt("autoCenter",Steering.OFF));
         if(!p.contains("reduction")) change(context,steering,pt);
     }
     static void change(Context context,Steering s,boolean portuguese){
         context.getSharedPreferences("wheel",Context.MODE_PRIVATE).edit()
                 .putInt("range",s.range).putInt("reduction",s.compensation)
-                .putInt("steeringType",s.type).putBoolean("pt",portuguese).apply();
+                .putInt("steeringType",s.type).putInt("autoCenter",s.auto).putBoolean("pt",portuguese).apply();
         steering=s;
         pt=portuguese;
     }

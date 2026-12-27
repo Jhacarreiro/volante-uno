@@ -13,7 +13,7 @@ import android.widget.*;
 public final class Panel extends Activity {
     private final Handler ui=new Handler(Looper.getMainLooper());
     private TextView status,readings,hint;
-    private Button[] keys=new Button[12];
+    private Button[] keys=new Button[13];
     private String note="";
     private long noteUntil=0;
     private final String grant="pt.volante.uno.USB";
@@ -63,6 +63,9 @@ public final class Panel extends Activity {
     private String[] reductions(){
         return new String[]{t("Low","Baixa")+" · 5%", "Normal · 10%", t("High","Alta")+" · 20%"};
     }
+    private String[] centers(){
+        return new String[]{t("Off","Desligado"),t("Always","Sempre"),t("On unwind","Ao desfazer")};
+    }
     private void tune(int n){
         Steering s=Preferences.steering;
         if(n==11){
@@ -88,6 +91,10 @@ public final class Panel extends Activity {
             title=t("Reduce the game’s dead zone","Reduzir a zona morta do jogo");
             selected=s.level();
             items=reductions();
+        } else if(n==12){
+            items=centers();
+            title=t("Auto-center after 1 s at rest","Centrar após 1 s sem movimento");
+            selected=s.auto;
         } else {
             items=types();
             title=t("Steering type","Tipo de direção");
@@ -95,7 +102,7 @@ public final class Panel extends Activity {
         }
         new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(items,selected,(d,i)->{
             Preferences.change(this,new Steering(n==8?Steering.RANGES[i]:s.range,
-                    n==9?Steering.LEVELS[i]:s.compensation,n==10?i:s.type),Preferences.portuguese());
+                    n==9?Steering.LEVELS[i]:s.compensation,n==10?i:s.type,n==12?i:s.auto),Preferences.portuguese());
             updateSettings();
             say(t("Saved. The new response applies immediately.","Guardado. A nova resposta já está ativa."));
             d.dismiss();
@@ -106,18 +113,19 @@ public final class Panel extends Activity {
         keys[8].setText(s.range==270?"270° · Arcade":s.range==540?"540° · Pro/Drift":"360° · "+t("Default","Padrão"));
         keys[9].setText(t("Reduce dead zone","Reduzir zona morta")+"\n"+reductions()[s.level()]);
         keys[10].setText(t("Steering type","Tipo de direção")+"\n"+types()[s.type]);
+        keys[12].setText(t("Auto-center","Autocentrar")+"\n"+centers()[s.auto]);
         keys[11].setText(t("Language\nEnglish","Idioma\nPortuguês"));
     }
     private void row(LinearLayout root,int first,String[] names){
         LinearLayout row=new LinearLayout(this);
         root.addView(row);
-        for(int j=first;j<first+4;j++){
-            final int id=j;
+        for(int j=first;j<first+(first==8?5:4);j++){
+            final int id=j==11?12:j==12?11:j;
             Button b=new Button(this);
-            keys[j]=b;
+            keys[id]=b;
             b.setText(names[j]);
             b.setAllCaps(false);
-            b.setTextSize(14);
+            b.setTextSize(first==8?13:14);
             b.setPadding(dp(3),0,dp(3),0);
             b.setFocusable(true);
             paint(b,false);
@@ -139,12 +147,12 @@ public final class Panel extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(38),dp(17),dp(31),dp(20));
         scroll.addView(root);
-        line(root,"VOLANTE    /    UNO                                     USB    •    1.5.0",14,0xff61e2bc).setTypeface(Typeface.DEFAULT_BOLD);
+        line(root,"VOLANTE    /    UNO                                     USB    •    1.6.0",14,0xff61e2bc).setTypeface(Typeface.DEFAULT_BOLD);
         line(root,t("Steering and pedals","Direção e pedais"),26,Color.WHITE).setTypeface(Typeface.DEFAULT_BOLD);
         status=line(root,"",16,0xff96c7fa);
         readings=line(root,"",15,0xffeff6ff);
         readings.setMinLines(2);
-        String[] names=new String[12];
+        String[] names=new String[13];
         names[1]=t("Center","Centrar");
         row(root,0,names);
         line(root,t("STEERING RESPONSE","RESPOSTA DA DIREÇÃO"),12,0xff96c7fa).setTypeface(Typeface.DEFAULT_BOLD);

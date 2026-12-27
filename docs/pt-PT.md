@@ -33,3 +33,9 @@ Na pasta extraída, corre `py -3 -m pip install -r requirements.txt` e `py -3 Vo
 - **Tipo de direção** permite escolher Linear, Progressiva suave ou Progressiva desportiva. A desportiva tem mais precisão no centro e reage mais perto dos limites. A instalação inicial usa inglês, 360°, Progressiva suave e redução Normal (10%).
 
 A roda não tem batentes físicos. O movimento além do limite é ignorado. A direção começa a regressar imediatamente quando invertemos o sentido. Se ultrapassares o limite, o zero pode mudar em relação à marca física. Alinha a marca e usa Centrar. A calibração fica guardada em cada dispositivo.
+
+## Autocentrar na Android TV
+
+Desligado mantém a direção manual. Sempre começa a centrar após 1 segundo sem movimento significativo, mesmo numa curva longa. Ao desfazer só atua depois de rodares em direção ao centro. Virar novamente para fora desativa essa tentativa. Cerca de 2° de movimento acumulado interrompem o regresso. Demora até 0,8 segundos e abranda perto do zero. Para realinhar a marca física, coloca-a a direito e escolhe Centrar.
+
+A app guarda em memória cerca de 30 minutos de [leituras de direção e pedais](usage.md#auto-center-and-steering-diagnostics-android-tv). Anota a hora do incidente antes de fechar a app. Só uma sessão ADB autorizada pode ler os dados.

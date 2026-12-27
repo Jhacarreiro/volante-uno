@@ -47,3 +47,15 @@ Windows saves settings in `%LOCALAPPDATA%/VolanteUNO/calibration.json`. To force
 - Start with Normal (10%). Try Low (5%) if the car lurches when leaving center, or High (20%) if steering still responds late.
 - Check that released pedals read 0% and fully pressed pedals reach 100%. The app captures each peak independently and uses the middle 88% of travel. A moving rest point can cause unwanted input. Check the linkage and repeat calibration if needed.
 - If the stream stops, check the board type, USB cable, W9 firmware and port selection. Only one application may own the serial connection at a time.
+
+## Auto-center and steering diagnostics (Android TV)
+
+Off keeps manual control. Always returns from any angle after one second without significant movement, even in a sustained bend. On unwind requires first turning back toward neutral. Turning outward again disarms it. About 2° of accumulated movement interrupts the return. The return slows near zero and takes 0.8 seconds from full lock or less from smaller angles. This changes virtual neutral. Align the physical mark and choose Center when needed.
+
+While connected the app keeps the latest 180,000 samples (about 30 minutes at 100 Hz) in RAM, cleared on process exit. Note the time and export before restarting. Only an authorized Android shell can read the snapshot.
+
+```sh
+adb exec-out content read --uri content://pt.volante.uno.reports/trace > steering.csv
+```
+
+Time is Unix milliseconds. Raw encoder and virtual position use 0.15° ticks. Flags are additive (1 reset, 2 armed, 4 returning, 8 interrupted, 16 finished, 32 clipped). Auto modes are 0 off, 1 always, 2 on unwind. Types are 0 linear, 1 soft, 2 sport. Axis is signed ±32767 and pedals are 0–255. Errors count invalid encoder transitions modulo 256. Sent means written to the helper pipe. Game response and cloud latency are outside this trace.

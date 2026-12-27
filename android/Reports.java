@@ -8,7 +8,7 @@ import android.os.Binder;
 import android.os.ParcelFileDescriptor;
 import java.io.*;
 
-// A single read-only pipe for the Android shell gamepad service.
+// Independent shell-only streams for the gamepad and a diagnostic snapshot.
 // There are no filesystem paths or arbitrary types of input in this channel.
 public final class Reports extends ContentProvider {
     static final String URI="content://pt.volante.uno.reports/wheel";
@@ -17,8 +17,15 @@ public final class Reports extends ContentProvider {
     private static final byte[] frame=new byte[1+Core.SIZE];
     @Override public boolean onCreate(){return true;}
     @Override public ParcelFileDescriptor openFile(Uri uri,String mode) throws FileNotFoundException {
-        if(Binder.getCallingUid()!=2000 || !mode.equals("r") || !URI.equals(uri.toString()))
+        if(Binder.getCallingUid()!=2000 || !mode.equals("r"))
             throw new FileNotFoundException("Only a local wheel reader can open the report stream");
+        if("content://pt.volante.uno.reports/trace".equals(uri.toString()))
+            return openPipeHelper(uri,"text/csv",null,null,(fd,u,m,o,a)->{
+                try(OutputStream out=new ParcelFileDescriptor.AutoCloseOutputStream(fd)){
+                    Trace.write(out);
+                }catch(IOException ignored){}
+            });
+        if(!URI.equals(uri.toString())) throw new FileNotFoundException();
         synchronized(Reports.class) {
             clear();
             try {

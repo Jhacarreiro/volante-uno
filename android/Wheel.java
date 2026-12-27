@@ -88,9 +88,9 @@ public final class Wheel extends Service {
         sample=v;
         if(travel!=null)travel.observe(v);
     }
-    private void forward(byte[] data,long now) {
-        if(!playing){disconnect();message=complete?t("Ready to play","Pronto para jogar"):t("Calibrate the pedals","Calibra os pedais");return;}
-        if(!Reports.update(data)){message=t("Start the wheel helper using ADB.","Ativa o serviço do volante por ADB.");seen=false;return;}
+    private boolean forward(byte[] data,long now) {
+        if(!playing){disconnect();message=complete?t("Ready to play","Pronto para jogar"):t("Calibrate the pedals","Calibra os pedais");return false;}
+        if(!Reports.update(data)){message=t("Start the wheel helper using ADB.","Ativa o serviço do volante por ADB.");seen=false;return false;}
         if(now>=check){
             check=now+750;
             seen=false;
@@ -100,6 +100,7 @@ public final class Wheel extends Service {
             }
         }
         message=seen?t("Gamepad active  •  Open your game","Comando ativo  •  Podes abrir o jogo"):t("Connecting virtual gamepad…","A ligar o comando virtual…");
+        return true;
     }
     private static void control(UsbDeviceConnection c,int req,int value,int index)throws IOException {
         if(c.controlTransfer(0x40,req,value,index,null,0,800)!=0) throw new IOException("FTDI "+req);
@@ -132,9 +133,11 @@ public final class Wheel extends Service {
                         connected=true;last=now;
                         int[] v=Arrays.copyOf(core.adc,5);v[4]=core.count;record(v);
                         Steering profile=Preferences.steering;
-                        int pos=tracker.move(core.count,profile);
+                        int pos=tracker.move(core.count,profile,now);
                         byte[] report=core.report(pos,cal,reverse,menu,profile);
-                        forward(report,now);
+                        boolean sent=forward(report,now);
+                        Trace.add(now,core.count,pos,tracker.flags,profile,core.out.getShort(2),
+                                  report[11]&255,report[10]&255,core.errors,sent);
                         if(now-updated>=80) {
                             updated=now;
                             int angle=(int)Math.round(Steering.degrees(pos)*(reverse?-1:1));

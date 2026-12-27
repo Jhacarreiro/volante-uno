@@ -7,7 +7,48 @@ class Checks {
             valid|=c.push((byte)Integer.parseInt(frame.substring(i,i+2),16));
         return valid;
     }
+    private static void autoCenter() {
+        for(int sign:new int[]{-1,1}) for(int mode=0;mode<=2;mode++){
+            Steering p=new Steering(360,10,1,mode);
+            Steering.Tracker t=new Steering.Tracker();
+            t.move(0,p,0);
+            for(int ms=10;ms<=1010;ms+=10)
+                assert t.move(sign*600,p,ms)==sign*600;
+            int pos=t.move(sign*600,p,1110);
+            if(mode==Steering.ALWAYS){
+                assert Math.abs(pos)<600;
+                assert t.move(sign*620,p,1120)==pos+sign*20;
+                assert (t.flags & Steering.Tracker.CANCEL)!=0;
+            }else assert pos==sign*600;
+            t.center();
+            t.move(0,p,1200);
+            t.move(sign*350,p,1210);
+            for(int ms=1220;ms<=2220;ms+=10) t.move(sign*300,p,ms);
+            for(int ms=2320;ms<=3020;ms+=100){
+                pos=t.move(sign*(ms==2420?309:300),p,ms);
+                if(mode!=0 && ms==2420) assert pos==sign*75;
+            }
+            assert pos==(mode==0?sign*300:0);
+            assert t.move(sign*320,p,3030)==sign*(mode==0?320:20);
+            t.center();
+            t.move(0,p,3100);
+            t.move(sign*350,p,3110);
+            t.move(sign*250,p,3120);
+            for(int ms=3130;ms<=4330;ms+=10) pos=t.move(sign*300,p,ms);
+            if(mode==Steering.UNWIND) assert pos==sign*300;
+            t.center();
+            t.move(0,p,4340);
+            t.move(sign*1200,p,4350);
+            t.move(sign*1250,p,4360);
+            for(int ms=4370;ms<=5480;ms+=10) pos=t.move(sign*1200,p,ms);
+            if(mode==Steering.UNWIND) assert Math.abs(pos)<1150;
+            t.center();
+            assert t.move(11,p,5490)==0;
+        }
+    }
+
     public static void main(String[] args) {
+        autoCenter();
         Core c=new Core();
         Steering low=new Steering(360,5,0);
         Steering tuned=new Steering(360,10,1);
